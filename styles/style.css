@@ -1,26 +1,26 @@
 @font-face {
   font-family: "Director-Light";
-  src: url("../fonts/Director-Light.woff2") format("woff2");
+  src: url("../assets/fonts/Director-Light.woff2") format("woff2");
 }
 
 @font-face {
   font-family: "Director-Regular";
-  src: url("../fonts/Director-Regular.woff2") format("woff2");
+  src: url("../assets/fonts/Director-Regular.woff2") format("woff2");
 }
 
 @font-face {
   font-family: "Director-Bold";
-  src: url("../fonts/Director-Bold.woff2") format("woff2");
+  src: url("../assets/fonts/Director-Bold.woff2") format("woff2");
 }
 
 @font-face {
   font-family: "PT Sans-Regular";
-  src: url("../fonts/PTSans-Regular.ttf") format("truetype");
+  src: url("../assets/fonts/PTSans-Regular.ttf") format("truetype");
 }
 
 @font-face {
   font-family: "PT Sans-Bold";
-  src: url("../fonts/PTSans-Bold.ttf") format("truetype");
+  src: url("../assets/fonts/PTSans-Bold.ttf") format("truetype");
 }
 
 :root {
