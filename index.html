@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>Le Roman de la Rose Size Archive</title>
+
+    <meta
+      name="sheet-csv-url"
+      content="https://docs.google.com/spreadsheets/d/e/2PACX-1vTARkgS6CxQN9_OGcZIK9HRK7tqVOgj_zzTzCpPJ7pkGwbZt-LLOQUG03zy7sffphgvqWBohzjqZXvL/pub?gid=882390045&single=true&output=csv"
+    />
+
+    <meta name="height-min-mm" content="178" />
+    <meta name="height-max-mm" content="413" />
+    <meta name="width-min-mm" content="125" />
+    <meta name="width-max-mm" content="318" />
+
+    <!-- CSS -->
+    <link rel="stylesheet" href="./styles/style.css" />
+
+    <!-- D3: Google Sheet CSV 로딩, 좌표 축척, 점 시각화에 사용 -->
+    <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+
+    <!-- GSAP: 우측 스크롤 이동을 부드럽게 만들 때 사용 예정 -->
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/ScrollToPlugin.min.js"></script>
+
+    <!-- JS -->
+    <script src="./scripts/script.js" defer></script>
+  </head>
+
+  <body>
+    <main
+      class="archive-app"
+      aria-label="Le Roman de la Rose manuscript size archive"
+    >
+      <!-- 
+      LEFT AREA
+      크기 탐색 영역.
+      헤더 없이 화면 전체 높이를 사용.
+      좌측 하단 원점에서 사각형을 드래그하는 영역.
+    -->
+      <section class="size-explorer" aria-label="Manuscript size explorer">
+        <div class="size-explorer__inner">
+          <svg
+            id="sizeCanvas"
+            class="size-canvas"
+            viewBox="0 0 900 900"
+            preserveAspectRatio="xMidYMid meet"
+            role="img"
+            aria-label="A coordinate field for exploring manuscript dimensions"
+          >
+            <!-- 배경 눈금 -->
+            <g id="gridLayer" class="svg-layer svg-layer--grid"></g>
+
+            <!-- 축 / mm 단위 라벨 -->
+            <g id="axisLayer" class="svg-layer svg-layer--axis"></g>
+
+            <!-- 사용자가 이미 선택했던 필사본 크기 사각형 기록 -->
+            <g id="historyLayer" class="svg-layer svg-layer--history"></g>
+
+            <!-- 실제 필사본 크기 데이터 점 -->
+            <g id="pointsLayer" class="svg-layer svg-layer--points"></g>
+
+            <!-- 드래그 중인 임시 사각형 -->
+            <rect
+              id="dragRect"
+              class="drag-rect"
+              x="0"
+              y="0"
+              width="0"
+              height="0"
+              aria-hidden="true"
+            ></rect>
+
+            <!-- 스냅된 실제 필사본 크기 사각형 -->
+            <rect
+              id="snapRect"
+              class="snap-rect"
+              x="0"
+              y="0"
+              width="0"
+              height="0"
+              aria-hidden="true"
+            ></rect>
+
+            <!-- 좌측 하단 원점 -->
+            <g id="originMarker" class="origin-marker" aria-hidden="true">
+              <circle id="originDot" r="5"></circle>
+            </g>
+
+            <!-- 현재 측정값 / 스냅값 표시 -->
+            <g
+              id="measurementLabel"
+              class="measurement-label"
+              aria-hidden="true"
+            >
+              <text id="currentSizeText">drag to measure</text>
+              <text id="snappedSizeText"></text>
+            </g>
+          </svg>
+
+          <p id="interactionStatus" class="sr-only" aria-live="polite">
+            Drag from the bottom-left origin to search for a manuscript size.
+          </p>
+        </div>
+      </section>
+
+      <!-- 
+      RIGHT AREA
+      정보 기록 영역.
+      상단에는 필터와 info 아이콘.
+      아래는 하나의 긴 스크롤 정보 영역.
+    -->
+      <section class="archive-content" aria-label="Manuscript information area">
+        <header class="archive-header">
+          <div class="archive-header__title-group">
+            <h1 class="archive-header__title">Scales of the Rose</h1>
+          </div>
+
+          <div class="archive-header__controls">
+            <!-- 필터 영역
+            <div class="sort-controls" aria-label="Sort manuscripts">
+              <div class="sort-controls__buttons">
+                <button
+                  type="button"
+                  class="sort-button is-active"
+                  data-sort="shelfmark"
+                >
+                  Shelfmark
+                </button>
+
+                <button
+                  type="button"
+                  class="sort-button"
+                  data-sort="height-asc"
+                >
+                  Height ↑
+                </button>
+
+                <button
+                  type="button"
+                  class="sort-button"
+                  data-sort="height-desc"
+                >
+                  Height ↓
+                </button>
+
+                <button type="button" class="sort-button" data-sort="width-asc">
+                  Width ↑
+                </button>
+
+                <button
+                  type="button"
+                  class="sort-button"
+                  data-sort="width-desc"
+                >
+                  Width ↓
+                </button>
+              </div>
+            </div> -->
+
+            <!-- 기본 정보 아이콘 / hover 정보 박스
+            <div class="info-popover" aria-label="Archive information">
+              <button
+                type="button"
+                id="infoButton"
+                class="info-button"
+                aria-describedby="infoBox"
+                aria-label="About this archive"
+              >
+                i
+              </button>
+
+              <aside id="infoBox" class="info-box" role="tooltip">
+                <p>
+                  This archive explores manuscripts of
+                  <em>Le Roman de la Rose</em> through their physical
+                  dimensions.
+                </p>
+                <p>
+                  Drag a rectangle from the lower-left origin. The drawn size
+                  will snap to the nearest manuscript size in the dataset.
+                </p>
+              </aside>
+            </div> -->
+          </div>
+        </header>
+
+        <!-- 긴 스크롤 정보 영역 -->
+        <div id="scrollPanel" class="scroll-panel" tabindex="0">
+          <!-- 
+          Google Sheets 데이터가 들어갈 영역.
+          script.js에서 각 행을 manuscript-entry로 생성할 예정.
+        -->
+          <div
+            id="manuscriptList"
+            class="manuscript-list"
+            aria-live="polite"
+          ></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- 
+    필사본 정보 카드 템플릿.
+    Google Sheets의 각 행이 이 구조로 변환됨.
+
+    사용 컬럼:
+    id
+    title
+    shelfmark
+    institution
+    locality
+    country
+    height_mm
+    width_mm
+    link
+    notes
+  -->
+    <template id="manuscriptEntryTemplate">
+      <article class="manuscript-entry" data-manuscript-id="">
+        <div class="manuscript-entry__info">
+          <p class="manuscript-entry__size" data-field="size"></p>
+
+          <header class="manuscript-entry__header">
+            <h2 class="manuscript-entry__title" data-field="title"></h2>
+            <p class="manuscript-entry__author" data-field="author"></p>
+          </header>
+
+          <dl class="manuscript-entry__meta">
+            <div class="meta-row">
+              <dt>Extent</dt>
+              <dd data-field="extent"></dd>
+            </div>
+
+            <div class="meta-row">
+              <dt>Date</dt>
+              <dd data-field="date"></dd>
+            </div>
+
+            <div class="meta-row">
+              <dt>Shelfmark</dt>
+              <dd data-field="shelfmark"></dd>
+            </div>
+
+            <div class="meta-row">
+              <dt>Institution</dt>
+              <dd data-field="institution"></dd>
+            </div>
+
+            <div class="meta-row">
+              <dt>Locality</dt>
+              <dd data-field="locality"></dd>
+            </div>
+
+            <div class="meta-row">
+              <dt>Country</dt>
+              <dd data-field="country"></dd>
+            </div>
+          </dl>
+        </div>
+
+        <figure class="manuscript-entry__scale">
+          <div class="scale-rect" aria-hidden="true"></div>
+
+          <figcaption class="scale-labels">
+            <span
+              class="scale-label scale-label--height"
+              data-field="height"
+            ></span>
+            <span
+              class="scale-label scale-label--width"
+              data-field="width"
+            ></span>
+            <span class="scale-label scale-label--height-unit">mm</span>
+            <span class="scale-label scale-label--width-unit">mm</span>
+          </figcaption>
+        </figure>
+      </article>
+    </template>
+  </body>
+</html>
